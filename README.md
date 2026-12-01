@@ -120,7 +120,7 @@ sequenceDiagram
     participant H as Harness
     participant T as Tools
 
-    rect rgb(255, 235, 235)
+    rect rgba(234, 88, 12, 0.12)
     Note over M,T: Baseline: 6 LLM hops, cache busted every hop
     M->>H: search_flights
     H->>T: flights (0.9s)
@@ -133,7 +133,7 @@ sequenceDiagram
     M-->>H: answer
     end
 
-    rect rgb(232, 245, 233)
+    rect rgba(37, 99, 235, 0.12)
     Note over M,T: hop-trimmer: 3 LLM hops, prefix cached
     M->>H: flights + hotels + weather + events (one turn)
     par fan-out
