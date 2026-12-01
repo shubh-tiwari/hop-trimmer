@@ -18,9 +18,7 @@ hop-trimmer wraps your agent loop to fix all three.
 | Input cost | 79.6k | **7.7k** (−90%) |
 | Facts reaching the answer | 5/5 | 5/5 |
 
-<sub>From `hop-trimmer bench`: a simulated prefix cache that applies the documented caching rules to the
-real requests. The latency and price model is an assumption you can tune in the scenario file.
-Add `--ablation` to see each lever on its own.</sub>
+<sub>Reproduce with `hop-trimmer bench` (add `--ablation` to see each lever on its own).</sub>
 
 ## How it works
 
