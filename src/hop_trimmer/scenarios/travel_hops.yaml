@@ -1,0 +1,24 @@
+# A trip-planning agent: four independent lookups, then one step that needs all of them.
+name: Goa weekend planner
+model: claude-opus-5-5
+question: "Plan a Goa weekend for two: cheapest sensible flight, a hotel near the beach, weather, and local events, then build an itinerary."
+system_tokens: 3500          # frozen instructions + tool schemas
+output_tokens_per_hop: 120   # tool-call turns are short
+final_answer_tokens: 500
+tools:
+  - {name: search_flights, latency_ms: 900, items: 40, item_tokens: 70, fact: "cheapest fare"}
+  - {name: search_hotels, latency_ms: 1300, items: 30, item_tokens: 110, fact: "cheapest hotel"}
+  - {name: get_weather, latency_ms: 350, items: 3, item_tokens: 40, fact: "forecast"}
+  - {name: check_events, latency_ms: 700, items: 25, item_tokens: 60, fact: "events this weekend"}
+  - {name: build_itinerary, latency_ms: 600, items: 4, item_tokens: 80, fact: "itinerary",
+     depends_on: [search_flights, search_hotels, get_weather, check_events]}
+
+# Latency/price model (assumptions; tune to your measurements).
+sim:
+  base_ttft_ms: 450          # fixed per-request overhead
+  ms_per_uncached_token: 0.06
+  ms_per_cached_token: 0.006
+  ms_per_output_token: 12
+  price_input: 1.0           # relative to base input price
+  price_cache_write: 1.25    # 5-minute TTL write
+  price_cache_read: 0.05     # Claude Opus 5.5: $0.20 vs $4.00 per MTok

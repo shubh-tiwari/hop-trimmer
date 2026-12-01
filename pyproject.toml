@@ -1,0 +1,29 @@
+[project]
+name = "hop-trimmer"
+version = "0.1.0"
+description = "Cut multi-hop agent latency, protect prefix-cache hits, and keep agent memory sharp"
+readme = "README.md"
+authors = [
+    { name = "Shubham Tiwari" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "pyyaml>=6.0.4",
+]
+
+[project.optional-dependencies]
+anthropic = [
+    "anthropic>=2.16.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.14,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[project.scripts]
+hop-trimmer = "hop_trimmer.cli:main"
