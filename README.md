@@ -152,18 +152,7 @@ sequenceDiagram
     end
 ```
 
-```mermaid
-flowchart LR
-    subgraph W1 ["level 1: runs concurrently"]
-        F[flights]
-        HO[hotels]
-        WE[weather]
-        EV[events]
-    end
-    F & HO & WE & EV --> IT[build_itinerary]
-    IT --> OUT([result])
-    X[failed step] -. dependents are skipped,<br/>siblings keep running .-> IT
-```
+Steps form a dependency graph: `flights`, `hotels`, `weather` and `events` run together, and `build_itinerary` starts once all four are done. If a step fails, the steps that depend on it are skipped and the others keep running.
 
 Use it directly:
 
@@ -192,49 +181,18 @@ deleted. Going past the cap stops the run with `stop_reason="hop_budget"`.
 
 ### 3. Small context, same facts
 
-```mermaid
-sequenceDiagram
-    participant T as Tool
-    participant S as ArtifactStore
-    participant M as Model
-
-    T->>S: search_hotels → 30 hotels, ~3,600 tokens
-    S->>S: store full payload as artifact://a1b2c3d4e5
-    S-->>M: summary (~150 tokens): count, fields,<br/>first 3 items, price min/max, handle
-    Note over M: later hops re-read 150 tokens, not 3,600
-    M->>S: read_artifact(handle, path="results.7")
-    S-->>M: exactly that record
-```
-
-```mermaid
-flowchart LR
-    Q["What's the status of bkg_9f2?"] --> G{EntityGraph<br/>knows bkg_9f2?}
-    G -->|yes| D[return the record + linked<br/>trip_77a, htl_012<br/>0 search hops]
-    G -->|no| S[search tool] --> O[observe results<br/>index ids + links] --> D2[answer]
-```
+A 30-hotel search result (~3,600 tokens) becomes a ~150-token summary: the item count, the fields, the first few items, price min/max, and a handle like `artifact://a1b2c3d4e5`. Later hops re-read 150 tokens, not 3,600, and the model calls `read_artifact(handle, path="results.7")` when it needs one record in full.
 
 - `ArtifactStore(max_inline_tokens=400)` offloads anything bigger and registers a
   `read_artifact` tool. **The tool set never changes mid-run**, because that would invalidate
   every cache entry. The summary keeps the fields that usually matter (`id`, `name`, `price`, …)
   and numeric ranges, so the answer still has its facts.
 - `EntityGraph` indexes every record with an `*_id` key as tools return them.
-  `lookup_or_search()` answers from the graph when the question names a known id.
+  `lookup_or_search()` answers from the graph when the question names a known id. For example, "status of bkg_9f2?" returns the booking and its linked trip and hotel with no search hop.
 
 ### 4. Know when something regresses
 
-```mermaid
-flowchart LR
-    R[rendered request] --> SC[strip cache_control markers]
-    SC --> CMP{previous request<br/>still a prefix?}
-    CMP -->|yes| OK[✔ cache-safe]
-    CMP -->|no| DV["✖ divergence: e.g. system[0]<br/>'Current time: 10:01' → '10:02'"]
-    U[response usage] --> N[normalize<br/>Anthropic or OpenAI-style fields]
-    N --> HR[HopRecord<br/>input / cache read / cache write /<br/>TTFT / tool ms / prefix hash]
-    DV --> HR
-    HR --> W{cache reads collapsed<br/>while writing most of the prompt?}
-    W -->|yes| WARN[⚠ prefix rewritten upstream]
-    HR --> J[(traces/*.jsonl)] --> CLI[hop-trimmer trace]
-```
+Every hop is logged as a `HopRecord`: input, cache read and write tokens, TTFT, tool time and the prefix hash. Usage is normalized from Anthropic or OpenAI-style fields. The trace warns when cache reads collapse while most of the prompt is being rewritten. `hop-trimmer trace` prints it per hop.
 
 `PrefixGuard` diffs each request against the previous one. In an append-only loop, the
 previous request must reappear unchanged as a prefix of the next. The first divergence is the
