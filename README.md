@@ -84,11 +84,7 @@ hop-trimmer trace traces/trimmed.jsonl  # per-hop tokens, cache reads/writes, TT
 hop-trimmer audit prompts/system.md     # find cache-busting patterns in a prompt
 ```
 
-## Limitations
-
-- **The benchmark is simulated.** Measure real runs with `Trace` before quoting numbers.
-- **Parallelism helps only when calls are independent.** The model still decides what to call.
-- **The bundled agent loop targets the Claude Messages API.**
+## Dev
 
 ```bash
 uv sync --all-extras && uv run pytest -q
